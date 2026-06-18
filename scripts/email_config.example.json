@@ -1,0 +1,8 @@
+{
+    "smtp_server": "smtp.gmail.com",
+    "port": 465,
+    "use_ssl": true,
+    "sender_email": "your_email@gmail.com",
+    "sender_password": "your_app_password",
+    "default_recipient": "recipient@example.com"
+}

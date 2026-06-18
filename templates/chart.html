@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多交易所实时行情</title>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #161a1f; color: #d1d4dc; min-height: 100vh; }
+        .header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            padding: 15px 20px; 
+            background: #1e222d; 
+            border-bottom: 1px solid #2a2e39; 
+        }
+        .symbol-info { display: flex; align-items: center; gap: 15px; }
+        .symbol-name { font-size: 18px; font-weight: bold; color: #fff; }
+        .controls { display: flex; gap: 10px; align-items: center; }
+        select, input, button { padding: 8px 12px; border: 1px solid #2a2e39; border-radius: 4px; background: #1e222d; color: #d1d4dc; font-size: 14px; }
+        button { cursor: pointer; background: #2962ff; border: none; color: #fff; }
+        button:hover { background: #1c53d4; }
+        button:disabled { background: #555; cursor: not-allowed; }
+        .main { display: flex; height: calc(100vh - 60px); }
+        .chart-container { flex: 1; padding: 10px; }
+        #chart { width: 100%; height: 100%; }
+        .sidebar { width: 300px; background: #1e222d; border-left: 1px solid #2a2e39; padding: 15px; overflow-y: auto; }
+        .exchange-item { padding: 12px; background: #2a2e39; border-radius: 6px; margin-bottom: 10px; }
+        .exchange-name { font-weight: bold; color: #fff; margin-bottom: 8px; }
+        .exchange-price { font-size: 16px; font-weight: bold; }
+        .status { text-align: center; padding: 5px; font-size: 12px; border-radius: 4px; margin-top: 5px; }
+        .connected { background: rgba(38, 166, 154, 0.2); color: #26a69a; }
+        .disconnected { background: rgba(239, 83, 80, 0.2); color: #ef5350; }
+        .section-title { font-size: 14px; color: #888; margin-bottom: 10px; margin-top: 20px; }
+        
+        /* 输入框自动补全样式 */
+        .input-wrapper { position: relative; display: inline-block; }
+        .symbol-input { width: 150px; }
+        .autocomplete-list { 
+            position: absolute; 
+            top: 100%; 
+            left: 0; 
+            right: 0; 
+            background: #1e222d; 
+            border: 1px solid #2a2e39; 
+            border-radius: 4px; 
+            max-height: 200px; 
+            overflow-y: auto; 
+            z-index: 1000;
+            display: none;
+        }
+        .autocomplete-item { 
+            padding: 8px 12px; 
+            cursor: pointer; 
+            border-bottom: 1px solid #2a2e39;
+        }
+        .autocomplete-item:hover { background: #2a2e39; }
+        .autocomplete-item:last-child { border-bottom: none; }
+        .autocomplete-item .symbol { font-weight: bold; color: #fff; }
+        .autocomplete-item .name { font-size: 12px; color: #888; margin-left: 8px; }
+        .autocomplete-item .match-info { font-size: 11px; color: #26a69a; }
+        
+        /* 验证状态样式 */
+        .input-valid { border-color: #26a69a !important; }
+        .input-invalid { border-color: #ef5350 !important; }
+        .validation-msg { font-size: 12px; margin-top: 5px; }
+        .validation-success { color: #26a69a; }
+        .validation-error { color: #ef5350; }
+        .validation-loading { color: #888; }
+        
+        /* 热门币种快捷按钮 */
+        .quick-buttons { display: flex; gap: 5px; margin-top: 10px; flex-wrap: wrap; }
+        .quick-btn { 
+            padding: 4px 8px; 
+            background: #2a2e39; 
+            border: 1px solid #363a45; 
+            border-radius: 4px; 
+            color: #d1d4dc; 
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .quick-btn:hover { background: #363a45; }
+        .quick-btn.active { background: #2962ff; border-color: #2962ff; }
+        
+        /* 加载动画 */
+        .loading-spinner { 
+            display: inline-block; 
+            width: 16px; 
+            height: 16px; 
+            border: 2px solid #2a2e39; 
+            border-radius: 50%; 
+            border-top-color: #2962ff; 
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <a href="/" style="text-decoration: none; color: #fff; padding: 8px 16px; background: #2a2e39; border-radius: 4px; font-size: 14px; display: flex; align-items: center; gap: 6px;">
+                🏠 首页
+            </a>
+            <div class="symbol-info">
+                <span class="symbol-name" id="symbolName">BTC/USDT 多交易所K线</span>
+            </div>
+        </div>
+        <div class="controls">
+            <div class="input-wrapper">
+                <input type="text" id="symbolInput" class="symbol-input" placeholder="输入币种..." value="BTC" autocomplete="off">
+                <div id="autocompleteList" class="autocomplete-list"></div>
+            </div>
+            <select id="exchangeSelect">
+                <option value="okx">OKX</option>
+                <option value="bitget">Bitget</option>
+                <option value="coinbase">Coinbase</option>
+                <option value="kraken">Kraken</option>
+            </select>
+            <button id="loadBtn" onclick="loadKline()">加载K线</button>
+        </div>
+    </div>
+    
+    <div class="quick-buttons" style="padding: 10px 20px; background: #1e222d;">
+        <span style="color: #888; font-size: 12px; margin-right: 10px;">热门币种:</span>
+        <button class="quick-btn active" onclick="quickSelect('BTC')">BTC</button>
+        <button class="quick-btn" onclick="quickSelect('ETH')">ETH</button>
+        <button class="quick-btn" onclick="quickSelect('SOL')">SOL</button>
+        <button class="quick-btn" onclick="quickSelect('XRP')">XRP</button>
+        <button class="quick-btn" onclick="quickSelect('DOGE')">DOGE</button>
+        <button class="quick-btn" onclick="quickSelect('TRX')">TRX</button>
+        <button class="quick-btn" onclick="quickSelect('BNB')">BNB</button>
+        <button class="quick-btn" onclick="quickSelect('ADA')">ADA</button>
+    </div>
+
+    <div class="main">
+        <div class="chart-container">
+            <div id="chart"></div>
+        </div>
+        <div class="sidebar">
+            <div class="section-title">实时价格 (各交易所)</div>
+            <div id="exchangeList"></div>
+            <div id="realtimeStatus" class="status disconnected">实时价格: 未连接</div>
+            <div id="historyStatus" class="status disconnected">历史数据: 未连接</div>
+            
+            <div class="section-title">币种验证</div>
+            <div id="validationMsg" class="validation-msg validation-success">BTC - 有效币种</div>
+            
+            <div class="section-title">匹配建议</div>
+            <div id="matchSuggestions"></div>
+        </div>
+    </div>
+
+    <script>
+        const socketRealtime = io('/realtime', { path: '/ws' });
+        const socketHistory = io('/history', { path: '/ws' });
+
+        let chart = null;
+        let currentSymbol = 'BTC';
+        let currentTimeframe = '1m';
+        let historyData = {};
+        let lastUpdate = 0;
+        let validatedCoins = {};  // 缓存已验证的币种
+        let allCoinsCache = [];   // 缓存所有币种列表
+        let isLoadingCoins = false;
+
+        const chartDom = document.getElementById('chart');
+        chart = echarts.init(chartDom);
+
+        const colors = ['#26a69a', '#ef5350', '#2962ff', '#ff9800', '#9c27b0'];
+
+        // 初始化图表
+        function initChart() {
+            chart.setOption({
+                backgroundColor: '#161a1f',
+                animation: false,
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'cross' },
+                    backgroundColor: '#1e222d',
+                    borderColor: '#2a2e39',
+                    textStyle: { color: '#d1d4dc' }
+                },
+                legend: {
+                    show: true,
+                    textStyle: { color: '#d1d4dc' },
+                    top: 10
+                },
+                grid: { left: '10%', right: '10%', bottom: '15%', top: '15%' },
+                xAxis: {
+                    type: 'category',
+                    data: [],
+                    boundaryGap: false,
+                    axisLine: { lineStyle: { color: '#2a2e39' } },
+                    axisLabel: { color: '#888' }
+                },
+                yAxis: {
+                    scale: true,
+                    splitArea: { show: false },
+                    axisLine: { lineStyle: { color: '#2a2e39' } },
+                    axisLabel: { color: '#888' },
+                    splitLine: { lineStyle: { color: '#2a2e39' } }
+                },
+                dataZoom: [
+                    { type: 'inside', start: 0, end: 100 }
+                ],
+                series: []
+            });
+        }
+
+        initChart();
+        window.addEventListener('resize', () => { if (chart) chart.resize(); });
+
+        // Socket连接处理
+        socketRealtime.on('connect', () => {
+            document.getElementById('realtimeStatus').textContent = '实时价格: 已连接';
+            document.getElementById('realtimeStatus').className = 'status connected';
+            socketRealtime.emit('subscribe', { symbol: currentSymbol });
+        });
+
+        socketRealtime.on('disconnect', () => {
+            document.getElementById('realtimeStatus').textContent = '实时价格: 连接断开';
+            document.getElementById('realtimeStatus').className = 'status disconnected';
+        });
+
+        let historyConnected = false;
+
+        socketHistory.on('connect', () => {
+            document.getElementById('historyStatus').textContent = '历史数据: 已连接';
+            document.getElementById('historyStatus').className = 'status connected';
+            historyConnected = true;
+            loadKline();
+        });
+
+        socketHistory.on('disconnect', () => {
+            document.getElementById('historyStatus').textContent = '历史数据: 连接断开';
+            document.getElementById('historyStatus').className = 'status disconnected';
+            historyConnected = false;
+        });
+
+        socketRealtime.on('price_update', (data) => {
+            if (data.symbol !== currentSymbol) return;
+
+            const prices = data.prices;
+            const priceList = document.getElementById('exchangeList');
+            priceList.innerHTML = '';
+
+            prices.forEach((item, index) => {
+                const p = parseFloat(item.price);
+                if (!p) return;
+
+                const div = document.createElement('div');
+                div.className = 'exchange-item';
+                div.innerHTML = `
+                    <div class="exchange-name">${item.exchange}</div>
+                    <div class="exchange-price" style="color: ${colors[index % colors.length]}">$${p.toLocaleString()}</div>
+                `;
+                priceList.appendChild(div);
+            });
+        });
+
+        socketHistory.on('history_update', (data) => {
+            if (!chart) return;
+            const exchange = data.exchange;
+            const dataSymbol = data.symbol;
+            if (dataSymbol !== currentSymbol) return;
+
+            historyData[exchange] = data.data;
+
+            const allDatetime = new Set();
+            Object.values(historyData).forEach(arr => {
+                arr.forEach(d => allDatetime.add(d.datetime));
+            });
+            const sortedDatetime = Array.from(allDatetime).sort();
+
+            const series = Object.entries(historyData).map(([ex, arr], index) => {
+                const dataMap = {};
+                arr.forEach(d => { dataMap[d.datetime] = d.close; });
+                return {
+                    name: ex,
+                    type: 'line',
+                    data: sortedDatetime.map(dt => dataMap[dt] || '-'),
+                    smooth: true,
+                    symbol: 'none',
+                    lineStyle: { color: colors[index % colors.length], width: 2 }
+                };
+            });
+
+            try {
+                if (!sortedDatetime.length || !series.length) return;
+                const now = Date.now();
+                if (now - lastUpdate < 500) return;
+                lastUpdate = now;
+                chart.setOption({
+                    xAxis: { data: sortedDatetime },
+                    series: series
+                });
+            } catch (e) {
+                console.error('Chart error:', e);
+            }
+        });
+
+        socketHistory.on('subscribed', (data) => {
+            console.log('K线订阅成功:', data);
+        });
+
+        socketHistory.on('error', (data) => {
+            console.error('K线错误:', data.message);
+        });
+
+        // ==================== 币种验证和自动匹配 ====================
+
+        // 加载交易所所有币种
+        async function loadAllCoins(exchange = 'okx') {
+            if (isLoadingCoins) return;
+            isLoadingCoins = true;
+            
+            try {
+                const response = await fetch(`/api/coins/by-quote?exchange=${exchange}&quote=USDT`);
+                const data = await response.json();
+                
+                if (data.coins) {
+                    allCoinsCache = data.coins.map(c => ({
+                        symbol: c.base,
+                        fullSymbol: c.symbol,
+                        active: c.active
+                    }));
+                    console.log(`已加载 ${allCoinsCache.length} 个币种`);
+                }
+            } catch (e) {
+                console.error('加载币种列表失败:', e);
+            }
+            
+            isLoadingCoins = false;
+        }
+
+        // 搜索币种
+        async function searchCoin(keyword, exchange = 'okx') {
+            try {
+                const response = await fetch(`/api/coins/search?exchange=${exchange}&keyword=${encodeURIComponent(keyword)}`);
+                const data = await response.json();
+                return data.results || [];
+            } catch (e) {
+                console.error('搜索失败:', e);
+                return [];
+            }
+        }
+
+        // 模糊匹配 - 找最相近的币种
+        function findBestMatch(keyword) {
+            if (!keyword || !allCoinsCache.length) return null;
+            
+            const keywordUpper = keyword.toUpperCase();
+            
+            // 1. 完全匹配
+            const exactMatch = allCoinsCache.find(c => c.symbol === keywordUpper);
+            if (exactMatch) return { coin: exactMatch, matchType: 'exact', score: 100 };
+            
+            // 2. 开头匹配
+            const startMatches = allCoinsCache.filter(c => c.symbol.startsWith(keywordUpper));
+            if (startMatches.length > 0) {
+                // 选择最短的（最相近的）
+                const best = startMatches.sort((a, b) => a.symbol.length - b.symbol.length)[0];
+                return { coin: best, matchType: 'start', score: 80 };
+            }
+            
+            // 3. 包含匹配
+            const containsMatches = allCoinsCache.filter(c => c.symbol.includes(keywordUpper));
+            if (containsMatches.length > 0) {
+                const best = containsMatches.sort((a, b) => a.symbol.length - b.symbol.length)[0];
+                return { coin: best, matchType: 'contains', score: 60 };
+            }
+            
+            // 4. 模糊匹配（字符相似度）
+            let bestFuzzy = null;
+            let bestScore = 0;
+            
+            for (const coin of allCoinsCache) {
+                const score = calculateSimilarity(keywordUpper, coin.symbol);
+                if (score > bestScore && score > 30) {
+                    bestScore = score;
+                    bestFuzzy = coin;
+                }
+            }
+            
+            if (bestFuzzy) {
+                return { coin: bestFuzzy, matchType: 'fuzzy', score: bestScore };
+            }
+            
+            return null;
+        }
+
+        // 计算字符串相似度（Levenshtein距离）
+        function calculateSimilarity(str1, str2) {
+            const len1 = str1.length;
+            const len2 = str2.length;
+            
+            if (len1 === 0) return 0;
+            if (len2 === 0) return 0;
+            
+            const matrix = [];
+            
+            for (let i = 0; i <= len1; i++) {
+                matrix[i] = [i];
+            }
+            
+            for (let j = 0; j <= len2; j++) {
+                matrix[0][j] = j;
+            }
+            
+            for (let i = 1; i <= len1; i++) {
+                for (let j = 1; j <= len2; j++) {
+                    if (str1[i - 1] === str2[j - 1]) {
+                        matrix[i][j] = matrix[i - 1][j - 1];
+                    } else {
+                        matrix[i][j] = Math.min(
+                            matrix[i - 1][j - 1] + 1,
+                            matrix[i][j - 1] + 1,
+                            matrix[i - 1][j] + 1
+                        );
+                    }
+                }
+            }
+            
+            const distance = matrix[len1][len2];
+            const maxLen = Math.max(len1, len2);
+            const similarity = ((maxLen - distance) / maxLen) * 100;
+            
+            return similarity;
+        }
+
+        // 获取匹配建议列表
+        function getMatchSuggestions(keyword, limit = 5) {
+            if (!keyword || !allCoinsCache.length) return [];
+            
+            const keywordUpper = keyword.toUpperCase();
+            const suggestions = [];
+            
+            for (const coin of allCoinsCache) {
+                let score = 0;
+                let matchType = '';
+                
+                if (coin.symbol === keywordUpper) {
+                    score = 100;
+                    matchType = '完全匹配';
+                } else if (coin.symbol.startsWith(keywordUpper)) {
+                    score = 90 - (coin.symbol.length - keywordUpper.length);
+                    matchType = '开头匹配';
+                } else if (coin.symbol.includes(keywordUpper)) {
+                    score = 70 - (coin.symbol.length - keywordUpper.length);
+                    matchType = '包含匹配';
+                } else {
+                    score = calculateSimilarity(keywordUpper, coin.symbol);
+                    matchType = '相似匹配';
+                }
+                
+                if (score > 30) {
+                    suggestions.push({
+                        coin: coin,
+                        score: score,
+                        matchType: matchType
+                    });
+                }
+            }
+            
+            // 按分数排序，取前limit个
+            return suggestions.sort((a, b) => b.score - a.score).slice(0, limit);
+        }
+
+        // 验证币种
+        async function validateSymbol(symbol) {
+            const input = document.getElementById('symbolInput');
+            const msg = document.getElementById('validationMsg');
+            const loadBtn = document.getElementById('loadBtn');
+            
+            if (!symbol) {
+                input.className = 'symbol-input input-invalid';
+                msg.className = 'validation-msg validation-error';
+                msg.textContent = '请输入币种';
+                loadBtn.disabled = true;
+                return false;
+            }
+            
+            msg.className = 'validation-msg validation-loading';
+            msg.innerHTML = '<span class="loading-spinner"></span> 验证中...';
+            
+            // 先检查缓存
+            if (validatedCoins[symbol.toUpperCase()]) {
+                input.className = 'symbol-input input-valid';
+                msg.className = 'validation-msg validation-success';
+                msg.textContent = `${symbol.toUpperCase()} - 有效币种 ✓`;
+                loadBtn.disabled = false;
+                return true;
+            }
+            
+            // 使用搜索API验证
+            const results = await searchCoin(symbol, document.getElementById('exchangeSelect').value);
+            
+            if (results.length > 0) {
+                // 找到匹配
+                const exactMatch = results.find(r => r.base === symbol.toUpperCase());
+                if (exactMatch) {
+                    validatedCoins[symbol.toUpperCase()] = true;
+                    input.className = 'symbol-input input-valid';
+                    msg.className = 'validation-msg validation-success';
+                    msg.textContent = `${symbol.toUpperCase()} - 有效币种 ✓`;
+                    loadBtn.disabled = false;
+                    return true;
+                } else {
+                    // 有相似匹配
+                    const bestMatch = results[0];
+                    input.className = 'symbol-input input-invalid';
+                    msg.className = 'validation-msg validation-error';
+                    msg.textContent = `${symbol.toUpperCase()} 未找到，建议: ${bestMatch.base}`;
+                    showSuggestions(results.slice(0, 5));
+                    loadBtn.disabled = true;
+                    return false;
+                }
+            } else {
+                input.className = 'symbol-input input-invalid';
+                msg.className = 'validation-msg validation-error';
+                msg.textContent = `${symbol.toUpperCase()} - 无效币种`;
+                loadBtn.disabled = true;
+                
+                // 显示模糊匹配建议
+                const suggestions = getMatchSuggestions(symbol);
+                if (suggestions.length > 0) {
+                    showSuggestions(suggestions.map(s => s.coin));
+                }
+                return false;
+            }
+        }
+
+        // 显示建议列表
+        function showSuggestions(coins) {
+            const container = document.getElementById('matchSuggestions');
+            container.innerHTML = '';
+            
+            if (!coins.length) {
+                container.innerHTML = '<div style="color: #888; font-size: 12px;">无匹配建议</div>';
+                return;
+            }
+            
+            coins.forEach(coin => {
+                const div = document.createElement('div');
+                div.className = 'exchange-item';
+                div.style.cursor = 'pointer';
+                div.innerHTML = `
+                    <div class="exchange-name">${coin.symbol || coin.base}</div>
+                    <div style="font-size: 12px; color: #26a69a;">点击选择</div>
+                `;
+                div.onclick = () => {
+                    selectSymbol(coin.symbol || coin.base);
+                };
+                container.appendChild(div);
+            });
+        }
+
+        // 选择币种
+        function selectSymbol(symbol) {
+            document.getElementById('symbolInput').value = symbol;
+            validateSymbol(symbol);
+            hideAutocomplete();
+            updateQuickButtons(symbol);
+        }
+
+        // 快捷选择
+        function quickSelect(symbol) {
+            selectSymbol(symbol);
+            loadKline();
+        }
+
+        // 更新快捷按钮状态
+        function updateQuickButtons(activeSymbol) {
+            document.querySelectorAll('.quick-btn').forEach(btn => {
+                if (btn.textContent === activeSymbol) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+
+        // 显示自动补全列表
+        function showAutocomplete(keyword) {
+            const list = document.getElementById('autocompleteList');
+            
+            if (!keyword) {
+                hideAutocomplete();
+                return;
+            }
+            
+            const suggestions = getMatchSuggestions(keyword, 10);
+            
+            if (!suggestions.length) {
+                hideAutocomplete();
+                return;
+            }
+            
+            list.innerHTML = '';
+            list.style.display = 'block';
+            
+            suggestions.forEach(s => {
+                const div = document.createElement('div');
+                div.className = 'autocomplete-item';
+                div.innerHTML = `
+                    <span class="symbol">${s.coin.symbol}</span>
+                    <span class="match-info">${s.matchType} (${Math.round(s.score)}%)</span>
+                `;
+                div.onclick = () => {
+                    selectSymbol(s.coin.symbol);
+                    hideAutocomplete();
+                };
+                list.appendChild(div);
+            });
+        }
+
+        // 隐藏自动补全列表
+        function hideAutocomplete() {
+            document.getElementById('autocompleteList').style.display = 'none';
+        }
+
+        // 输入事件处理
+        let validateTimeout = null;
+        document.getElementById('symbolInput').addEventListener('input', function(e) {
+            const value = e.target.value.trim().toUpperCase();
+            
+            // 显示自动补全
+            showAutocomplete(value);
+            
+            // 延迟验证
+            if (validateTimeout) clearTimeout(validateTimeout);
+            validateTimeout = setTimeout(() => {
+                validateSymbol(value);
+            }, 300);
+        });
+
+        // 键盘事件
+        document.getElementById('symbolInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                hideAutocomplete();
+                const value = e.target.value.trim();
+                
+                // 如果无效，尝试选择最佳匹配
+                const bestMatch = findBestMatch(value);
+                if (bestMatch && bestMatch.matchType !== 'exact') {
+                    selectSymbol(bestMatch.coin.symbol);
+                }
+                
+                loadKline();
+            } else if (e.key === 'Escape') {
+                hideAutocomplete();
+            } else if (e.key === 'ArrowDown') {
+                const list = document.getElementById('autocompleteList');
+                const items = list.querySelectorAll('.autocomplete-item');
+                if (items.length > 0 && list.style.display === 'block') {
+                    items[0].click();
+                }
+            }
+        });
+
+        // 交易所切换时重新加载币种
+        document.getElementById('exchangeSelect').addEventListener('change', function(e) {
+            loadAllCoins(e.target.value);
+            // 重新验证当前输入
+            const value = document.getElementById('symbolInput').value.trim();
+            if (value) {
+                validatedCoins = {};  // 清空缓存
+                validateSymbol(value);
+            }
+        });
+
+        // 加载K线
+        async function loadKline() {
+            const symbolInput = document.getElementById('symbolInput');
+            let symbol = symbolInput.value.trim().toUpperCase();
+            
+            // 验证币种
+            const isValid = await validateSymbol(symbol);
+            
+            if (!isValid) {
+                // 尝试自动匹配最相近的
+                const bestMatch = findBestMatch(symbol);
+                if (bestMatch) {
+                    symbol = bestMatch.coin.symbol;
+                    symbolInput.value = symbol;
+                    await validateSymbol(symbol);
+                } else {
+                    alert('无效币种，请选择有效的币种');
+                    return;
+                }
+            }
+            
+            const oldSymbol = currentSymbol;
+            currentSymbol = symbol;
+            document.getElementById('symbolName').textContent = `${symbol}/USDT 多交易所K线`;
+            historyData = {};
+            
+            chart.dispose();
+            chart = echarts.init(chartDom);
+            initChart();
+            
+            socketRealtime.emit('unsubscribe', { symbol: oldSymbol });
+            socketRealtime.emit('subscribe', { symbol: symbol });
+            
+            socketHistory.emit('unsubscribe', {});
+            socketHistory.emit('subscribe', {
+                symbol: symbol,
+                timeframe: '1m'
+            });
+            
+            updateQuickButtons(symbol);
+        }
+
+        // 点击其他地方隐藏自动补全
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.input-wrapper')) {
+                hideAutocomplete();
+            }
+        });
+
+        // 初始化
+        loadAllCoins('okx');
+        validateSymbol('BTC');
+    </script>
+</body>
+</html>

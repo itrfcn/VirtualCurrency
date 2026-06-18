@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>交易所价格对比 - VirtualCurrency</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-secondary: #131722;
+            --bg-card: #1e222d;
+            --bg-card-hover: #262b3a;
+            --text-primary: #d1d4dc;
+            --text-secondary: #848e9c;
+            --accent-blue: #2962ff;
+            --accent-cyan: #00d4ff;
+            --color-up: #26a69a;
+            --color-down: #ef5350;
+            --border-color: #2a2e39;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        /* 导航栏 */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 30px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+        }
+
+        .nav-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: #fff;
+        }
+
+        /* 主容器 */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px;
+        }
+
+        /* 页面标题 */
+        .page-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .page-title {
+            font-size: 32px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+
+        .page-subtitle {
+            color: var(--text-secondary);
+            font-size: 16px;
+        }
+
+        /* 搜索区域 */
+        .search-section {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+
+        .search-form {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .search-input-wrapper {
+            position: relative;
+            flex: 1;
+            max-width: 400px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 14px 20px 14px 45px;
+            background: var(--bg-primary);
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+        }
+
+        .search-input-icon {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+        }
+
+        .search-btn {
+            padding: 14px 30px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(41, 98, 255, 0.4);
+        }
+
+        .search-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .search-btn.loading i {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* 快捷币种 */
+        .quick-symbols {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .quick-btn {
+            padding: 8px 16px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .quick-btn:hover {
+            background: var(--bg-card-hover);
+            color: #fff;
+            border-color: var(--accent-blue);
+        }
+
+        .quick-btn.active {
+            background: var(--accent-blue);
+            color: #fff;
+            border-color: var(--accent-blue);
+        }
+
+        /* 结果区域 */
+        .results-section {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 30px;
+        }
+
+        @media (max-width: 900px) {
+            .results-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 图表卡片 */
+        .chart-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 25px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .refresh-btn {
+            padding: 8px 15px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .refresh-btn:hover {
+            background: var(--bg-card-hover);
+            color: #fff;
+        }
+
+        .chart-container {
+            height: 400px;
+            position: relative;
+        }
+
+        /* 统计卡片 */
+        .stats-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 25px;
+        }
+
+        .stat-item {
+            padding: 15px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .stat-value.up { color: var(--color-up); }
+        .stat-value.down { color: var(--color-down); }
+
+        .stat-change {
+            font-size: 13px;
+            margin-top: 5px;
+        }
+
+        /* 加载状态 */
+        .loading-state, .error-state, .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 300px;
+            color: var(--text-secondary);
+        }
+
+        .loading-state i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        .error-state i {
+            font-size: 48px;
+            color: var(--color-down);
+            margin-bottom: 15px;
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        /* 币种信息 */
+        .symbol-info {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .symbol-name {
+            font-size: 28px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .symbol-price {
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--accent-cyan);
+            margin-top: 10px;
+        }
+
+        /* 表格 */
+        .price-table {
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .price-table th,
+        .price-table td {
+            padding: 12px 10px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .price-table th {
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .price-table td {
+            font-size: 14px;
+        }
+
+        .price-table tr:hover {
+            background: var(--bg-card-hover);
+        }
+
+        .exchange-name {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .exchange-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .price-value {
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .volume-value {
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .rank-badge {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .rank-1 { background: linear-gradient(135deg, #ffd700, #ffb700); color: #000; }
+        .rank-2 { background: linear-gradient(135deg, #c0c0c0, #a0a0a0); color: #000; }
+        .rank-3 { background: linear-gradient(135deg, #cd7f32, #b06c2a); color: #fff; }
+
+        /* 自动补全样式 */
+        .autocomplete-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-top: 5px;
+            max-height: 250px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .autocomplete-item {
+            padding: 12px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .autocomplete-item:last-child {
+            border-bottom: none;
+        }
+
+        .autocomplete-item:hover {
+            background: var(--bg-card-hover);
+        }
+
+        .autocomplete-item .symbol {
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .autocomplete-item .match-info {
+            font-size: 12px;
+            color: var(--color-up);
+        }
+
+        /* 验证消息样式 */
+        .validation-msg {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 13px;
+            min-height: 20px;
+        }
+
+        .validation-success {
+            color: var(--color-up);
+        }
+
+        .validation-error {
+            color: var(--color-down);
+        }
+
+        .validation-loading {
+            color: var(--text-secondary);
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 50%;
+            border-top-color: var(--accent-blue);
+            animation: spin 1s linear infinite;
+            margin-right: 5px;
+        }
+
+        /* 建议区域 */
+        .suggestions-area {
+            margin-top: 15px;
+            padding: 15px;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            display: none;
+        }
+
+        .suggestions-title {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+        }
+
+        .suggestion-btns {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .suggestion-btn {
+            padding: 6px 12px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .suggestion-btn:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--accent-blue);
+            color: var(--accent-cyan);
+        }
+
+        /* 套利分析样式 */
+        .arbitrage-section {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .arbitrage-section .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .arbitrage-section .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .arbitrage-form {
+            display: flex;
+            gap: 15px;
+            align-items: flex-end;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group label {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .form-group select,
+        .form-group input {
+            padding: 10px 15px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 14px;
+            min-width: 140px;
+        }
+
+        .form-group select:focus,
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+        }
+
+        .form-arrow {
+            font-size: 20px;
+            color: var(--text-secondary);
+            padding-bottom: 10px;
+        }
+
+        .arbitrage-result {
+            margin-top: 20px;
+            padding: 20px;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            display: none;
+        }
+
+        .arbitrage-result.show {
+            display: block;
+        }
+
+        .arb-route {
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 15px;
+        }
+
+        .arb-prices {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 15px;
+        }
+
+        .arb-price-card {
+            padding: 15px;
+            background: var(--bg-primary);
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .arb-price-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .arb-price-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .arb-price-fee {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        .arb-analysis {
+            padding: 15px;
+            background: var(--bg-primary);
+            border-radius: 8px;
+        }
+
+        .arb-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .arb-row:last-child {
+            border-bottom: none;
+        }
+
+        .arb-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .arb-value {
+            color: #fff;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .arb-profit {
+            color: var(--color-up);
+        }
+
+        .arb-loss {
+            color: var(--color-down);
+        }
+
+        .arb-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 15px;
+        }
+
+        .arb-badge.profit {
+            background: rgba(38, 166, 154, 0.2);
+            color: var(--color-up);
+        }
+
+        .arb-badge.loss {
+            background: rgba(239, 83, 80, 0.2);
+            color: var(--color-down);
+        }
+
+        :root {
+            --accent-gold: #ffd700;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="logo">
+            <div class="logo-icon">₿</div>
+            <span>VirtualCurrency</span>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link">首页</a>
+            <a href="/chart" class="nav-link">K线图表</a>
+            <a href="/compare" class="nav-link active">价格对比</a>
+            <a href="/history" class="nav-link">历史走势</a>
+            <a href="/futures" class="nav-link">合约数据</a>
+            <a href="/prediction" class="nav-link">趋势预测</a>
+            <a href="/sentiment" class="nav-link">市场情绪</a>
+            <a href="/analytics" class="nav-link">指标引擎</a>
+            <a href="/api_doc" class="nav-link">API文档</a>
+        </div>
+    </nav>
+
+    <!-- 主容器 -->
+    <div class="container">
+        <!-- 页面标题 -->
+        <div class="page-header">
+            <h1 class="page-title"><i class="fas fa-balance-scale"></i> 交易所价格对比</h1>
+            <p class="page-subtitle">输入币种名称，对比各交易所实时价格</p>
+        </div>
+
+        <!-- 搜索区域 -->
+        <div class="search-section">
+            <form class="search-form" onsubmit="handleSearch(event)">
+                <div class="search-input-wrapper">
+                    <i class="fas fa-search search-input-icon"></i>
+                    <input 
+                        type="text" 
+                        class="search-input" 
+                        id="symbolInput" 
+                        placeholder="输入币种名称，如 BTC、ETH、SOL"
+                        value="BTC"
+                        autocomplete="off"
+                    >
+                    <div id="autocompleteList" class="autocomplete-list"></div>
+                </div>
+                <button type="submit" class="search-btn" id="searchBtn">
+                    <i class="fas fa-search"></i>
+                    <span>查询</span>
+                </button>
+            </form>
+            
+            <!-- 验证消息 -->
+            <div id="validationMsg" class="validation-msg"></div>
+            
+            <!-- 建议区域 -->
+            <div id="suggestionsArea" class="suggestions-area">
+                <div class="suggestions-title">您是否想找：</div>
+                <div id="suggestionBtns" class="suggestion-btns"></div>
+            </div>
+            
+            <div class="quick-symbols">
+                <button class="quick-btn active" onclick="quickSelect('BTC')">BTC</button>
+                <button class="quick-btn" onclick="quickSelect('ETH')">ETH</button>
+                <button class="quick-btn" onclick="quickSelect('SOL')">SOL</button>
+                <button class="quick-btn" onclick="quickSelect('XRP')">XRP</button>
+                <button class="quick-btn" onclick="quickSelect('DOGE')">DOGE</button>
+                <button class="quick-btn" onclick="quickSelect('BNB')">BNB</button>
+                <button class="quick-btn" onclick="quickSelect('ADA')">ADA</button>
+                <button class="quick-btn" onclick="quickSelect('DOT')">DOT</button>
+            </div>
+        </div>
+
+        <!-- 套利分析区域 -->
+        <div class="arbitrage-section">
+            <div class="section-header">
+                <h3 class="section-title">
+                    <i class="fas fa-exchange-alt" style="margin-right: 8px; color: var(--accent-gold);"></i> 
+                    套利分析
+                </h3>
+                <button class="refresh-btn" onclick="analyzeArbitrage()">
+                    <i class="fas fa-sync-alt"></i> 分析
+                </button>
+            </div>
+            <div class="arbitrage-form">
+                <div class="form-group">
+                    <label>买入交易所</label>
+                    <select id="arbExA">
+                        <option value="okx">OKX</option>
+                        <option value="binance">Binance</option>
+                        <option value="coinbase">Coinbase</option>
+                        <option value="bitget">Bitget</option>
+                        <option value="kraken">Kraken</option>
+                    </select>
+                </div>
+                <div class="form-arrow">
+                    <i class="fas fa-arrow-right"></i>
+                </div>
+                <div class="form-group">
+                    <label>卖出交易所</label>
+                    <select id="arbExB">
+                        <option value="coinbase">Coinbase</option>
+                        <option value="okx">OKX</option>
+                        <option value="binance">Binance</option>
+                        <option value="bitget">Bitget</option>
+                        <option value="kraken">Kraken</option>
+                    </select>
+                </div>
+                <div class="form-arrow">
+                    <i class="fas fa-coins"></i>
+                </div>
+                <div class="form-group">
+                    <label>交易对</label>
+                    <input type="text" id="arbSymbol" value="BTC" placeholder="BTC">
+                </div>
+            </div>
+            <div id="arbitrageResult" class="arbitrage-result"></div>
+        </div>
+
+        <!-- 结果区域 -->
+        <div class="results-section" id="resultsSection">
+            <!-- 图表 -->
+            <div class="chart-card">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-chart-bar"></i> 价格对比</h3>
+                    <button class="refresh-btn" onclick="refreshData()">
+                        <i class="fas fa-sync-alt"></i> 刷新
+                    </button>
+                </div>
+                <div id="chartArea">
+                    <div class="loading-state">
+                        <i class="fas fa-spinner"></i>
+                        <p>正在加载数据...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 统计 -->
+            <div class="stats-card">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-chart-pie"></i> 价格统计</h3>
+                </div>
+                <div id="statsArea">
+                    <div class="loading-state">
+                        <i class="fas fa-spinner"></i>
+                        <p>等待查询...</p>
+                    </div>
+                </div>
+
+                <!-- 价格表格 -->
+                <h4 style="margin-top: 30px; margin-bottom: 15px; color: #fff;">
+                    <i class="fas fa-list" style="margin-right: 8px;"></i> 详细价格
+                </h4>
+                <div id="tableArea">
+                    <div class="empty-state">
+                        <i class="fas fa-search"></i>
+                        <p>输入币种查看详情</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentSymbol = 'BTC';
+        let priceChart = null;
+        let validatedCoins = {};  // 缓存已验证的币种
+        let allCoinsCache = [];   // 缓存所有币种列表
+        let isLoadingCoins = false;
+        const DEFAULT_EXCHANGE = 'okx';
+
+        // 页面加载时自动查询
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadAllCoins();
+            await validateSymbol('BTC');
+            await searchSymbol();
+            await analyzeArbitrage();
+            await loadSpreadAnalysis();
+        });
+
+        // 加载所有币种列表
+        async function loadAllCoins(exchange = DEFAULT_EXCHANGE) {
+            if (isLoadingCoins) return;
+            isLoadingCoins = true;
+            
+            try {
+                const response = await fetch(`/api/coins/by-quote?exchange=${exchange}&quote=USDT`);
+                const data = await response.json();
+                
+                if (data.coins) {
+                    allCoinsCache = data.coins.map(c => ({
+                        symbol: c.base,
+                        fullSymbol: c.symbol,
+                        active: c.active
+                    }));
+                    console.log(`已加载 ${allCoinsCache.length} 个币种`);
+                }
+            } catch (e) {
+                console.error('加载币种列表失败:', e);
+            }
+            
+            isLoadingCoins = false;
+        }
+
+        // 搜索币种API
+        async function searchCoin(keyword, exchange = DEFAULT_EXCHANGE) {
+            try {
+                const response = await fetch(`/api/coins/search?exchange=${exchange}&keyword=${encodeURIComponent(keyword)}`);
+                const data = await response.json();
+                return data.results || [];
+            } catch (e) {
+                console.error('搜索失败:', e);
+                return [];
+            }
+        }
+
+        // 模糊匹配 - 找最相近的币种
+        function findBestMatch(keyword) {
+            if (!keyword || !allCoinsCache.length) return null;
+            
+            const keywordUpper = keyword.toUpperCase();
+            
+            // 1. 完全匹配
+            const exactMatch = allCoinsCache.find(c => c.symbol === keywordUpper);
+            if (exactMatch) return { coin: exactMatch, matchType: 'exact', score: 100 };
+            
+            // 2. 开头匹配
+            const startMatches = allCoinsCache.filter(c => c.symbol.startsWith(keywordUpper));
+            if (startMatches.length > 0) {
+                const best = startMatches.sort((a, b) => a.symbol.length - b.symbol.length)[0];
+                return { coin: best, matchType: 'start', score: 80 };
+            }
+            
+            // 3. 包含匹配
+            const containsMatches = allCoinsCache.filter(c => c.symbol.includes(keywordUpper));
+            if (containsMatches.length > 0) {
+                const best = containsMatches.sort((a, b) => a.symbol.length - b.symbol.length)[0];
+                return { coin: best, matchType: 'contains', score: 60 };
+            }
+            
+            // 4. 模糊匹配
+            let bestFuzzy = null;
+            let bestScore = 0;
+            
+            for (const coin of allCoinsCache) {
+                const score = calculateSimilarity(keywordUpper, coin.symbol);
+                if (score > bestScore && score > 30) {
+                    bestScore = score;
+                    bestFuzzy = coin;
+                }
+            }
+            
+            if (bestFuzzy) {
+                return { coin: bestFuzzy, matchType: 'fuzzy', score: bestScore };
+            }
+            
+            return null;
+        }
+
+        // 计算字符串相似度
+        function calculateSimilarity(str1, str2) {
+            const len1 = str1.length;
+            const len2 = str2.length;
+            
+            if (len1 === 0 || len2 === 0) return 0;
+            
+            const matrix = [];
+            for (let i = 0; i <= len1; i++) matrix[i] = [i];
+            for (let j = 0; j <= len2; j++) matrix[0][j] = j;
+            
+            for (let i = 1; i <= len1; i++) {
+                for (let j = 1; j <= len2; j++) {
+                    if (str1[i - 1] === str2[j - 1]) {
+                        matrix[i][j] = matrix[i - 1][j - 1];
+                    } else {
+                        matrix[i][j] = Math.min(
+                            matrix[i - 1][j - 1] + 1,
+                            matrix[i][j - 1] + 1,
+                            matrix[i - 1][j] + 1
+                        );
+                    }
+                }
+            }
+            
+            const distance = matrix[len1][len2];
+            return ((Math.max(len1, len2) - distance) / Math.max(len1, len2)) * 100;
+        }
+
+        // 获取匹配建议列表
+        function getMatchSuggestions(keyword, limit = 5) {
+            if (!keyword || !allCoinsCache.length) return [];
+            
+            const keywordUpper = keyword.toUpperCase();
+            const suggestions = [];
+            
+            for (const coin of allCoinsCache) {
+                let score = 0;
+                let matchType = '';
+                
+                if (coin.symbol === keywordUpper) {
+                    score = 100;
+                    matchType = '完全匹配';
+                } else if (coin.symbol.startsWith(keywordUpper)) {
+                    score = 90 - (coin.symbol.length - keywordUpper.length);
+                    matchType = '开头匹配';
+                } else if (coin.symbol.includes(keywordUpper)) {
+                    score = 70 - (coin.symbol.length - keywordUpper.length);
+                    matchType = '包含匹配';
+                } else {
+                    score = calculateSimilarity(keywordUpper, coin.symbol);
+                    matchType = '相似匹配';
+                }
+                
+                if (score > 30) {
+                    suggestions.push({ coin, score, matchType });
+                }
+            }
+            
+            return suggestions
+                .sort((a, b) => b.score - a.score)
+                .slice(0, limit);
+        }
+
+        // 验证币种
+        async function validateSymbol(symbol) {
+            const input = document.getElementById('symbolInput');
+            const msg = document.getElementById('validationMsg');
+            const searchBtn = document.getElementById('searchBtn');
+            
+            if (!symbol) {
+                input.className = 'search-input';
+                msg.className = 'validation-msg';
+                msg.textContent = '请输入币种';
+                searchBtn.disabled = true;
+                return false;
+            }
+            
+            const symbolUpper = symbol.toUpperCase();
+            msg.className = 'validation-msg validation-loading';
+            msg.innerHTML = '<span class="loading-spinner"></span> 验证中...';
+            
+            // 先检查缓存
+            if (validatedCoins[symbolUpper] === true) {
+                input.className = 'search-input';
+                input.style.borderColor = 'var(--color-up)';
+                msg.className = 'validation-msg validation-success';
+                msg.textContent = `${symbolUpper} - 有效币种 ✓`;
+                searchBtn.disabled = false;
+                return true;
+            }
+            
+            // 检查本地缓存
+            const localMatch = findBestMatch(symbolUpper);
+            
+            if (localMatch && localMatch.matchType === 'exact') {
+                validatedCoins[symbolUpper] = true;
+                input.className = 'search-input';
+                input.style.borderColor = 'var(--color-up)';
+                msg.className = 'validation-msg validation-success';
+                msg.textContent = `${symbolUpper} - 有效币种 ✓`;
+                searchBtn.disabled = false;
+                hideSuggestions();
+                return true;
+            }
+            
+            // 使用搜索API验证
+            const results = await searchCoin(symbolUpper);
+            
+            if (results.length > 0) {
+                const exactMatch = results.find(r => r.base === symbolUpper);
+                if (exactMatch) {
+                    validatedCoins[symbolUpper] = true;
+                    input.className = 'search-input';
+                    input.style.borderColor = 'var(--color-up)';
+                    msg.className = 'validation-msg validation-success';
+                    msg.textContent = `${symbolUpper} - 有效币种 ✓`;
+                    searchBtn.disabled = false;
+                    hideSuggestions();
+                    return true;
+                } else {
+                    // 有相似匹配
+                    const bestMatch = results[0];
+                    input.className = 'search-input';
+                    input.style.borderColor = 'var(--color-down)';
+                    msg.className = 'validation-msg validation-error';
+                    msg.textContent = `${symbolUpper} 未找到，是否想找: ${bestMatch.base}?`;
+                    showSuggestions(results.slice(0, 5).map(r => r.base));
+                    searchBtn.disabled = true;
+                    return false;
+                }
+            } else {
+                input.className = 'search-input';
+                input.style.borderColor = 'var(--color-down)';
+                msg.className = 'validation-msg validation-error';
+                msg.textContent = `${symbolUpper} - 无效币种`;
+                
+                // 显示模糊匹配建议
+                const suggestions = getMatchSuggestions(symbolUpper, 5);
+                if (suggestions.length > 0) {
+                    showSuggestions(suggestions.map(s => s.coin.symbol));
+                } else {
+                    hideSuggestions();
+                }
+                searchBtn.disabled = true;
+                return false;
+            }
+        }
+
+        // 显示建议列表
+        function showSuggestions(coins) {
+            const area = document.getElementById('suggestionsArea');
+            const btns = document.getElementById('suggestionBtns');
+            
+            if (!coins || coins.length === 0) {
+                hideSuggestions();
+                return;
+            }
+            
+            btns.innerHTML = '';
+            coins.forEach(coin => {
+                const btn = document.createElement('button');
+                btn.className = 'suggestion-btn';
+                btn.textContent = coin;
+                btn.onclick = () => selectSymbol(coin);
+                btns.appendChild(btn);
+            });
+            
+            area.style.display = 'block';
+        }
+
+        // 隐藏建议
+        function hideSuggestions() {
+            document.getElementById('suggestionsArea').style.display = 'none';
+        }
+
+        // 选择币种
+        function selectSymbol(symbol) {
+            document.getElementById('symbolInput').value = symbol;
+            validateSymbol(symbol);
+            hideAutocomplete();
+            updateQuickButtons(symbol);
+        }
+
+        // 更新快捷按钮状态
+        function updateQuickButtons(activeSymbol) {
+            document.querySelectorAll('.quick-btn').forEach(btn => {
+                if (btn.textContent === activeSymbol) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+
+        // 显示自动补全列表
+        function showAutocomplete(keyword) {
+            const list = document.getElementById('autocompleteList');
+            
+            if (!keyword) {
+                hideAutocomplete();
+                return;
+            }
+            
+            const suggestions = getMatchSuggestions(keyword, 10);
+            
+            if (!suggestions.length) {
+                hideAutocomplete();
+                return;
+            }
+            
+            list.innerHTML = '';
+            list.style.display = 'block';
+            
+            suggestions.forEach(s => {
+                const div = document.createElement('div');
+                div.className = 'autocomplete-item';
+                div.innerHTML = `
+                    <span class="symbol">${s.coin.symbol}</span>
+                    <span class="match-info">${s.matchType} (${Math.round(s.score)}%)</span>
+                `;
+                div.onclick = () => {
+                    selectSymbol(s.coin.symbol);
+                    hideAutocomplete();
+                };
+                list.appendChild(div);
+            });
+        }
+
+        // 隐藏自动补全列表
+        function hideAutocomplete() {
+            document.getElementById('autocompleteList').style.display = 'none';
+        }
+
+        // 处理搜索（带验证）
+        async function handleSearch(event) {
+            if (event) event.preventDefault();
+            
+            const input = document.getElementById('symbolInput');
+            const symbol = input.value.trim().toUpperCase();
+            if (!symbol) return;
+
+            // 先验证
+            const isValid = await validateSymbol(symbol);
+            if (!isValid) return;
+
+            // 如果无效，尝试选择最佳匹配
+            const bestMatch = findBestMatch(symbol);
+            if (bestMatch && bestMatch.matchType !== 'exact') {
+                selectSymbol(bestMatch.coin.symbol);
+            }
+
+            // 执行搜索
+            await searchSymbol();
+        }
+
+        // 快捷选择
+        async function quickSelect(symbol) {
+            await selectSymbol(symbol);
+            await searchSymbol();
+        }
+
+        // 原有的搜索函数
+        async function searchSymbol() {
+            const input = document.getElementById('symbolInput');
+            const symbol = input.value.trim().toUpperCase();
+            if (!symbol) return;
+
+            currentSymbol = symbol;
+            updateQuickButtons(symbol);
+            showLoading();
+            await fetchPriceData(symbol);
+            await loadSpreadAnalysis();
+        }
+
+        // 显示加载状态
+        function showLoading() {
+            const chartArea = document.getElementById('chartArea');
+            const statsArea = document.getElementById('statsArea');
+            const tableArea = document.getElementById('tableArea');
+
+            chartArea.innerHTML = `
+                <div class="loading-state">
+                    <i class="fas fa-spinner"></i>
+                    <p>正在加载数据...</p>
+                </div>
+            `;
+            statsArea.innerHTML = `
+                <div class="loading-state">
+                    <i class="fas fa-spinner"></i>
+                    <p>正在加载...</p>
+                </div>
+            `;
+            tableArea.innerHTML = `
+                <div class="loading-state">
+                    <i class="fas fa-spinner"></i>
+                    <p>正在加载...</p>
+                </div>
+            `;
+        }
+
+        // 获取价格数据
+        async function fetchPriceData(symbol) {
+            try {
+                const response = await fetch(`/api/prices?symbol=${symbol}`);
+                const data = await response.json();
+
+                if (data.error) {
+                    showError(data.error);
+                    return;
+                }
+
+                // 处理价格数据
+                const prices = data.prices || {};
+                const exchanges = Object.keys(prices);
+
+                if (exchanges.length === 0) {
+                    showError('未找到该币种的交易数据');
+                    return;
+                }
+
+                // 构建数据数组
+                const priceData = exchanges.map(exchange => ({
+                    exchange: exchange,
+                    price: prices[exchange],
+                    volume: data.volumes?.[exchange] || 0
+                })).sort((a, b) => b.price - a.price);
+
+                // 更新图表
+                updateChart(priceData);
+
+                // 更新统计
+                updateStats(priceData);
+
+                // 更新表格
+                updateTable(priceData);
+
+            } catch (e) {
+                console.error('Error fetching data:', e);
+                showError('获取数据失败: ' + e.message);
+            }
+        }
+
+        // 更新图表
+        function updateChart(data) {
+            const chartArea = document.getElementById('chartArea');
+            chartArea.innerHTML = '<canvas id="priceChart"></canvas>';
+
+            const ctx = document.getElementById('priceChart').getContext('2d');
+
+            // 生成颜色渐变
+            const colors = data.map((item, index) => {
+                const ratio = index / (data.length - 1);
+                if (item.price === data[0].price) {
+                    return 'rgba(38, 166, 154, 0.8)'; // 最高价绿色
+                } else if (item.price === data[data.length - 1].price) {
+                    return 'rgba(239, 83, 80, 0.8)'; // 最低价红色
+                }
+                return `rgba(41, 98, 255, ${0.9 - ratio * 0.4})`;
+            });
+
+            // 销毁旧图表
+            if (priceChart) {
+                priceChart.destroy();
+            }
+
+            priceChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.map(d => d.exchange.toUpperCase()),
+                    datasets: [{
+                        label: `${currentSymbol} 价格 (USD)`,
+                        data: data.map(d => d.price),
+                        backgroundColor: colors,
+                        borderColor: colors.map(c => c.replace('0.8', '1')),
+                        borderWidth: 2,
+                        borderRadius: 8,
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: '#1e222d',
+                            titleColor: '#fff',
+                            bodyColor: '#d1d4dc',
+                            borderColor: '#2a2e39',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: false,
+                            callbacks: {
+                                label: function(context) {
+                                    const item = data[context.dataIndex];
+                                    return [
+                                        `价格: $${item.price.toLocaleString()}`,
+                                        `成交量: ${formatVolume(item.volume)}`
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(42, 46, 57, 0.5)',
+                                drawBorder: false
+                            },
+                            ticks: {
+                                color: '#848e9c',
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString();
+                                }
+                            }
+                        },
+                        y: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                color: '#d1d4dc',
+                                font: {
+                                    size: 13,
+                                    weight: 500
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 更新统计
+        function updateStats(data) {
+            const prices = data.map(d => d.price);
+            const maxPrice = Math.max(...prices);
+            const minPrice = Math.min(...prices);
+            const avgPrice = prices.reduce((a, b) => a + b, 0) / prices.length;
+            const diff = maxPrice - minPrice;
+            const diffPercent = (diff / avgPrice * 100).toFixed(2);
+
+            const highestExchange = data.find(d => d.price === maxPrice)?.exchange || '';
+            const lowestExchange = data.find(d => d.price === minPrice)?.exchange || '';
+
+            document.getElementById('statsArea').innerHTML = `
+                <div class="symbol-info">
+                    <div class="symbol-name">${currentSymbol}/USDT</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">平均价格</div>
+                    <div class="stat-value">$${avgPrice.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">最高价 (${highestExchange.toUpperCase()})</div>
+                    <div class="stat-value up">$${maxPrice.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">最低价 (${lowestExchange.toUpperCase()})</div>
+                    <div class="stat-value down">$${minPrice.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">价差</div>
+                    <div class="stat-value">$${diff.toFixed(2)}</div>
+                    <div class="stat-change" style="color: var(--text-secondary);">
+                        占均价 ${diffPercent}%
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">数据来源</div>
+                    <div style="color: var(--text-secondary); font-size: 14px;">
+                        ${data.length} 个交易所
+                    </div>
+                </div>
+            `;
+        }
+
+        // 更新表格
+        function updateTable(data) {
+            document.getElementById('tableArea').innerHTML = `
+                <table class="price-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>交易所</th>
+                            <th>价格</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${data.map((item, index) => `
+                            <tr>
+                                <td>
+                                    <span class="rank-badge rank-${index + 1}">${index + 1}</span>
+                                </td>
+                                <td>
+                                    <div class="exchange-name">
+                                        <span class="exchange-dot" style="background: ${getExchangeColor(index)}"></span>
+                                        ${item.exchange.toUpperCase()}
+                                    </div>
+                                </td>
+                                <td class="price-value">$${item.price.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        // 获取交易所颜色
+        function getExchangeColor(index) {
+            const colors = ['#26a69a', '#2196f3', '#ff9800', '#9c27b0', '#f44336', '#4caf50', '#00bcd4', '#ff5722'];
+            return colors[index % colors.length];
+        }
+
+        // 格式化成交量
+        function formatVolume(volume) {
+            if (!volume) return '--';
+            if (volume >= 1e9) return (volume / 1e9).toFixed(2) + 'B';
+            if (volume >= 1e6) return (volume / 1e6).toFixed(2) + 'M';
+            if (volume >= 1e3) return (volume / 1e3).toFixed(2) + 'K';
+            return volume.toFixed(2);
+        }
+
+        // 显示错误
+        function showError(message) {
+            const chartArea = document.getElementById('chartArea');
+            const statsArea = document.getElementById('statsArea');
+            const tableArea = document.getElementById('tableArea');
+
+            chartArea.innerHTML = `
+                <div class="error-state">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <p>${message}</p>
+                </div>
+            `;
+
+            statsArea.innerHTML = `
+                <div class="symbol-info">
+                    <div class="symbol-name">${currentSymbol}/USDT</div>
+                    <div class="symbol-price" style="color: var(--color-down);">未找到数据</div>
+                </div>
+            `;
+
+            tableArea.innerHTML = `
+                <div class="error-state">
+                    <i class="fas fa-times-circle"></i>
+                    <p>${message}</p>
+                </div>
+            `;
+        }
+
+        // 刷新数据
+        function refreshData() {
+            searchSymbol();
+        }
+
+        // 输入事件处理
+        let validateTimeout = null;
+        document.getElementById('symbolInput').addEventListener('input', function(e) {
+            const value = e.target.value.trim().toUpperCase();
+            
+            // 显示自动补全
+            showAutocomplete(value);
+            
+            // 延迟验证
+            if (validateTimeout) clearTimeout(validateTimeout);
+            validateTimeout = setTimeout(() => {
+                validateSymbol(value);
+            }, 300);
+        });
+
+        // 键盘事件
+        document.getElementById('symbolInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                hideAutocomplete();
+                handleSearch(e);
+            } else if (e.key === 'Escape') {
+                hideAutocomplete();
+            } else if (e.key === 'ArrowDown') {
+                const list = document.getElementById('autocompleteList');
+                const items = list.querySelectorAll('.autocomplete-item');
+                if (items.length > 0 && list.style.display === 'block') {
+                    items[0].click();
+                }
+            }
+        });
+
+        // 点击其他地方关闭自动补全
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.search-input-wrapper')) {
+                hideAutocomplete();
+            }
+        });
+
+        // 价差分析函数
+        async function loadSpreadAnalysis() {
+            if (!currentSymbol) return;
+            
+            try {
+                const response = await fetch(`/api/prices/spread?symbol=${currentSymbol}`);
+                const data = await response.json();
+                
+                if (data.error) {
+                    console.error('价差分析失败:', data.error);
+                    return;
+                }
+                
+                // 更新价差分析显示
+                updateSpreadDisplay(data);
+            } catch (e) {
+                console.error('价差分析请求失败:', e);
+            }
+        }
+
+        // 更新价差分析显示
+        function updateSpreadDisplay(data) {
+            const statsArea = document.getElementById('statsArea');
+            const analysis = data.analysis;
+            
+            // 添加价差信息到统计区域
+            const spreadHtml = `
+                <div style="margin-top: 20px; padding: 15px; background: var(--bg-secondary); border-radius: 12px;">
+                    <h4 style="margin-bottom: 12px; color: #fff; font-size: 14px;">
+                        <i class="fas fa-arrows-alt-h" style="margin-right: 6px;"></i> 价差分析 (${currentSymbol})
+                    </h4>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <div style="padding: 10px; background: var(--bg-primary); border-radius: 8px;">
+                            <div style="font-size: 11px; color: var(--text-secondary);">最高价</div>
+                            <div style="font-size: 14px; font-weight: 600; color: var(--color-up);">
+                                $${analysis.max_price.toLocaleString()}
+                            </div>
+                            <div style="font-size: 11px; color: var(--text-secondary);">${analysis.max_exchange.toUpperCase()}</div>
+                        </div>
+                        <div style="padding: 10px; background: var(--bg-primary); border-radius: 8px;">
+                            <div style="font-size: 11px; color: var(--text-secondary);">最低价</div>
+                            <div style="font-size: 14px; font-weight: 600; color: var(--color-down);">
+                                $${analysis.min_price.toLocaleString()}
+                            </div>
+                            <div style="font-size: 11px; color: var(--text-secondary);">${analysis.min_exchange.toUpperCase()}</div>
+                        </div>
+                        <div style="padding: 10px; background: var(--bg-primary); border-radius: 8px;">
+                            <div style="font-size: 11px; color: var(--text-secondary);">平均价</div>
+                            <div style="font-size: 14px; font-weight: 600; color: #fff;">
+                                $${analysis.avg_price.toLocaleString()}
+                            </div>
+                        </div>
+                        <div style="padding: 10px; background: var(--bg-primary); border-radius: 8px;">
+                            <div style="font-size: 11px; color: var(--text-secondary);">价差</div>
+                            <div style="font-size: 14px; font-weight: 600; color: #fff;">
+                                $${analysis.spread.toFixed(2)}
+                            </div>
+                            <div style="font-size: 11px; color: var(--text-secondary);">${analysis.spread_percent.toFixed(3)}%
+                                ${analysis.spread_percent > 0.1 ? '<span style="color: var(--color-down);">⚠️ 较大</span>' : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 12px; padding: 10px; background: var(--bg-primary); border-radius: 8px;">
+                        <div style="font-size: 11px; color: var(--text-secondary); margin-bottom: 5px;">套利机会</div>
+                        <div style="font-size: 13px; color: #fff;">
+                            在 <strong>${analysis.min_exchange.toUpperCase()}</strong> 买入 → 
+                            <strong>${analysis.max_exchange.toUpperCase()}</strong> 卖出
+                            ${analysis.spread_percent > 0.1 ? '<span style="color: var(--color-up);">✓ 价差较大</span>' : '<span style="color: var(--text-secondary);">价差较小</span>'}
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // 插入到统计区域的末尾
+            statsArea.innerHTML = statsArea.innerHTML + spreadHtml;
+        }
+
+        // 套利分析函数
+        async function analyzeArbitrage() {
+            const exA = document.getElementById('arbExA').value;
+            const exB = document.getElementById('arbExB').value;
+            const symbol = document.getElementById('arbSymbol').value.toUpperCase() || 'BTC';
+            const resultDiv = document.getElementById('arbitrageResult');
+
+            // 显示加载状态
+            resultDiv.innerHTML = `
+                <div style="text-align: center; padding: 30px; color: var(--text-secondary);">
+                    <i class="fas fa-spinner fa-spin" style="font-size: 24px;"></i>
+                    <p style="margin-top: 10px;">正在分析套利机会...</p>
+                </div>
+            `;
+            resultDiv.classList.add('show');
+
+            try {
+                const response = await fetch('/api/arbitrage', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        ex_a: exA,
+                        ex_b: exB,
+                        symbol: symbol
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    resultDiv.innerHTML = `
+                        <div style="text-align: center; padding: 30px; color: var(--color-down);">
+                            <i class="fas fa-exclamation-triangle" style="font-size: 24px;"></i>
+                            <p style="margin-top: 10px;">${data.error}</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const isProfitable = data.is_profitable;
+                const profitClass = isProfitable ? 'profit' : 'loss';
+                const profitPrefix = isProfitable ? '+' : '';
+                const profitText = isProfitable ? '可盈利 ✓' : '不可盈利 ✗';
+
+                resultDiv.innerHTML = `
+                    <div class="arb-route">
+                        <i class="fas fa-exchange-alt" style="margin-right: 8px;"></i>
+                        ${data.route}
+                    </div>
+                    
+                    <div class="arb-prices">
+                        <div class="arb-price-card">
+                            <div class="arb-price-label">买入价格 (${exA.toUpperCase()})</div>
+                            <div class="arb-price-value">$${data.price_a.toLocaleString()}</div>
+                            <div class="arb-price-fee">手续费: ${(data.fee_a * 100).toFixed(2)}%</div>
+                        </div>
+                        <div class="arb-price-card">
+                            <div class="arb-price-label">卖出价格 (${exB.toUpperCase()})</div>
+                            <div class="arb-price-value">$${data.price_b.toLocaleString()}</div>
+                            <div class="arb-price-fee">手续费: ${(data.fee_b * 100).toFixed(2)}%</div>
+                        </div>
+                    </div>
+                    
+                    <div class="arb-analysis">
+                        <div class="arb-row">
+                            <span class="arb-label">毛价差</span>
+                            <span class="arb-value ${data.gross_spread > 0 ? 'arb-profit' : 'arb-loss'}">
+                                ${data.gross_spread > 0 ? '+' : ''}$${data.gross_spread.toFixed(2)}
+                            </span>
+                        </div>
+                        <div class="arb-row">
+                            <span class="arb-label">买入成本</span>
+                            <span class="arb-value">$${(data.price_a * (1 + data.fee_a)).toLocaleString()}</span>
+                        </div>
+                        <div class="arb-row">
+                            <span class="arb-label">卖出收入</span>
+                            <span class="arb-value">$${(data.price_b * (1 - data.fee_b)).toLocaleString()}</span>
+                        </div>
+                        <div class="arb-row">
+                            <span class="arb-label">净利润 (扣除手续费)</span>
+                            <span class="arb-value ${profitClass}">
+                                ${profitPrefix}$${data.net_profit.toFixed(2)}
+                            </span>
+                        </div>
+                        <div class="arb-row">
+                            <span class="arb-label">收益率</span>
+                            <span class="arb-value ${profitClass}">
+                                ${profitPrefix}${data.net_roi_percent.toFixed(3)}%
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div style="text-align: center;">
+                        <span class="arb-badge ${profitClass}">
+                            <i class="fas ${isProfitable ? 'fa-check-circle' : 'fa-times-circle'}" style="margin-right: 6px;"></i>
+                            ${profitText}
+                        </span>
+                    </div>
+                    
+                    <div style="margin-top: 15px; padding: 12px; background: var(--bg-primary); border-radius: 8px; font-size: 13px; color: var(--text-secondary);">
+                        <i class="fas fa-info-circle" style="margin-right: 6px;"></i>
+                        ${isProfitable 
+                            ? '注意：实际收益还需考虑转账费用、提币手续费、价格波动等因素。' 
+                            : '当前价差不足以覆盖手续费支出，套利不可行。'}
+                    </div>
+                `;
+
+            } catch (e) {
+                console.error('套利分析失败:', e);
+                resultDiv.innerHTML = `
+                    <div style="text-align: center; padding: 30px; color: var(--color-down);">
+                        <i class="fas fa-exclamation-triangle" style="font-size: 24px;"></i>
+                        <p style="margin-top: 10px;">分析失败: ${e.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        // 自动刷新（每30秒）
+        setInterval(() => {
+            if (currentSymbol) {
+                fetchPriceData(currentSymbol);
+            }
+        }, 30000);
+    </script>
+</body>
+</html>

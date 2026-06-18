@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>趋势预测 - VirtualCurrency</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-secondary: #131722;
+            --bg-card: #1e222d;
+            --bg-card-hover: #262b3a;
+            --text-primary: #d1d4dc;
+            --text-secondary: #787b86;
+            --accent-blue: #2962ff;
+            --accent-cyan: #00d4ff;
+            --accent-green: #26a69a;
+            --accent-red: #ef5350;
+            --accent-yellow: #ffc107;
+            --border-color: #2a2e39;
+            --color-up: #26a69a;
+            --color-down: #ef5350;
+            --color-neutral: #787b86;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: rgba(10, 14, 23, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            z-index: 1000;
+        }
+
+        .navbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+        }
+
+        .navbar-logo {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .navbar-title { font-size: 18px; font-weight: 600; }
+
+        .navbar-links {
+            display: flex;
+            gap: 25px;
+        }
+
+        .navbar-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 14px;
+            transition: color 0.2s;
+        }
+
+        .navbar-link:hover { color: var(--accent-cyan); }
+        .navbar-link.active { color: var(--accent-cyan); }
+
+        .main-container {
+            padding-top: 80px;
+            padding-left: 30px;
+            padding-right: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .page-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 25px;
+        }
+
+        .page-title i {
+            margin-right: 10px;
+            color: var(--accent-cyan);
+        }
+
+        .control-panel {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .control-group label {
+            font-size: 14px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        select, input {
+            padding: 10px 15px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 14px;
+            min-width: 150px;
+            transition: border-color 0.2s;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--accent-blue);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: #1c53d4;
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent-blue);
+            color: var(--accent-cyan);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .form-input {
+            padding: 10px 15px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 14px;
+            min-width: 150px;
+            transition: all 0.2s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+        }
+
+        .form-input.valid {
+            border-color: var(--color-up);
+        }
+
+        .form-input.invalid {
+            border-color: var(--color-down);
+        }
+
+        .validation-msg {
+            font-size: 12px;
+            margin-top: 5px;
+            min-height: 18px;
+            transition: all 0.2s;
+        }
+
+        .validation-msg.loading {
+            color: var(--accent-blue);
+        }
+
+        .validation-msg.success {
+            color: var(--color-up);
+        }
+
+        .validation-msg.error {
+            color: var(--color-down);
+        }
+
+        .autocomplete-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            margin-top: 5px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            max-height: 250px;
+            overflow-y: auto;
+            z-index: 100;
+            display: none;
+        }
+
+        .autocomplete-list.show {
+            display: block;
+        }
+
+        .autocomplete-item {
+            padding: 10px 15px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s;
+        }
+
+        .autocomplete-item:hover {
+            background: var(--bg-card-hover);
+        }
+
+        .autocomplete-item.selected {
+            background: var(--accent-blue);
+        }
+
+        .autocomplete-symbol {
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .autocomplete-name {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .autocomplete-match {
+            font-size: 11px;
+            color: var(--accent-cyan);
+            padding: 2px 5px;
+            background: rgba(0, 212, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2px solid var(--border-color);
+            border-top-color: var(--accent-blue);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 12px;
+            font-size: 20px;
+        }
+
+        .stat-icon.up { background: rgba(38, 166, 154, 0.2); color: var(--color-up); }
+        .stat-icon.down { background: rgba(239, 83, 80, 0.2); color: var(--color-down); }
+        .stat-icon.neutral { background: rgba(120, 123, 134, 0.2); color: var(--text-secondary); }
+        .stat-icon.confidence { background: rgba(41, 98, 255, 0.2); color: var(--accent-blue); }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 5px;
+        }
+
+        .stat-value.up { color: var(--color-up); }
+        .stat-value.down { color: var(--color-down); }
+        .stat-value.neutral { color: var(--text-secondary); }
+
+        .stat-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .trend-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .trend-indicator i {
+            font-size: 24px;
+        }
+
+        .data-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title i {
+            color: var(--accent-cyan);
+        }
+
+        .chart-container {
+            height: 350px;
+        }
+
+        .indicators-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .indicator-card {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 18px;
+            border-left: 3px solid var(--accent-blue);
+        }
+
+        .indicator-card.rsi-oversold { border-left-color: var(--color-up); }
+        .indicator-card.rsi-overbought { border-left-color: var(--color-down); }
+        .indicator-card.macd-bullish { border-left-color: var(--color-up); }
+        .indicator-card.macd-bearish { border-left-color: var(--color-down); }
+        .indicator-card.ma-golden { border-left-color: var(--color-up); }
+        .indicator-card.ma-death { border-left-color: var(--color-down); }
+
+        .indicator-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .indicator-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .indicator-signal {
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .signal-bullish { background: rgba(38, 166, 154, 0.2); color: var(--color-up); }
+        .signal-bearish { background: rgba(239, 83, 80, 0.2); color: var(--color-down); }
+        .signal-neutral { background: rgba(120, 123, 134, 0.2); color: var(--text-secondary); }
+
+        .indicator-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 22px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .indicator-subtext {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        .confidence-bar {
+            height: 8px;
+            background: var(--bg-secondary);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .confidence-fill.high { background: var(--color-up); }
+        .confidence-fill.medium { background: var(--accent-yellow); }
+        .confidence-fill.low { background: var(--color-down); }
+
+        .error-state {
+            text-align: center;
+            padding: 60px;
+            color: var(--text-secondary);
+        }
+
+        .error-state i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: var(--color-down);
+            opacity: 0.5;
+        }
+
+        .loading-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px;
+            color: var(--text-secondary);
+        }
+
+        .latest-price {
+            background: var(--bg-secondary);
+            padding: 15px 20px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .price-label { font-size: 14px; color: var(--text-secondary); }
+        .price-value { font-size: 24px; font-weight: 700; color: #fff; }
+        .price-change { font-size: 14px; font-weight: 600; }
+        .price-change.up { color: var(--color-up); }
+        .price-change.down { color: var(--color-down); }
+
+        .quick-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .quick-btn {
+            padding: 6px 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quick-btn:hover {
+            border-color: var(--accent-blue);
+            color: var(--accent-cyan);
+        }
+
+        .quick-btn.active {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+            color: #fff;
+        }
+
+        @media (max-width: 768px) {
+            .control-panel {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .control-group {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/" class="navbar-brand">
+            <div class="navbar-logo">
+                <i class="fas fa-coins" style="color: #fff;"></i>
+            </div>
+            <span class="navbar-title">VirtualCurrency</span>
+        </a>
+        <div class="navbar-links">
+            <a href="/" class="navbar-link">首页</a>
+            <a href="/compare" class="navbar-link">价格对比</a>
+            <a href="/chart" class="navbar-link">实时行情</a>
+            <a href="/history" class="navbar-link">历史走势</a>
+            <a href="/futures" class="navbar-link">合约数据</a>
+            <a href="/prediction" class="navbar-link active">趋势预测</a>
+            <a href="/sentiment" class="navbar-link">市场情绪</a>
+            <a href="/analytics" class="navbar-link">指标引擎</a>
+            <a href="/api_doc" class="navbar-link">API文档</a>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <h1 class="page-title"><i class="fas fa-compass"></i> 趋势预测</h1>
+
+        <div class="control-panel">
+            <div class="control-group">
+                <label>交易所:</label>
+                <select id="exchangeSelect">
+                    <option value="okx">OKX</option>
+                    <option value="bitget">Bitget</option>
+                    <option value="coinbase">Coinbase</option>
+                    <option value="kraken">Kraken</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>交易对:</label>
+                <div style="position: relative;">
+                    <input type="text" id="symbolInput" class="form-input" placeholder="输入币种" value="BTC">
+                    <div id="validationMsg" class="validation-msg"></div>
+                    <div id="autocompleteList" class="autocomplete-list"></div>
+                </div>
+            </div>
+            <div class="control-group">
+                <label>时间周期:</label>
+                <select id="timeframeSelect">
+                    <option value="1m">1分钟</option>
+                    <option value="5m">5分钟</option>
+                    <option value="15m">15分钟</option>
+                    <option value="1h" selected>1小时</option>
+                    <option value="4h">4小时</option>
+                    <option value="1d">1天</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" id="predictBtn" onclick="loadPrediction()">
+                <i class="fas fa-magic"></i> 预测
+            </button>
+            <button class="btn btn-secondary" onclick="loadIndicators()">
+                <i class="fas fa-chart-line"></i> 刷新指标
+            </button>
+        </div>
+
+        <div class="quick-buttons" id="quickButtons">
+            <span style="color: var(--text-secondary); font-size: 12px; margin-right: 8px;">快捷选择:</span>
+            <button class="quick-btn active" onclick="quickSelect('BTC')">BTC</button>
+            <button class="quick-btn" onclick="quickSelect('ETH')">ETH</button>
+            <button class="quick-btn" onclick="quickSelect('SOL')">SOL</button>
+            <button class="quick-btn" onclick="quickSelect('XRP')">XRP</button>
+            <button class="quick-btn" onclick="quickSelect('DOGE')">DOGE</button>
+            <button class="quick-btn" onclick="quickSelect('BNB')">BNB</button>
+        </div>
+
+        <div id="contentContainer">
+            <div class="loading-state">
+                <div class="loading-spinner"></div>
+                <p>正在分析趋势...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let predictionChart = null;
+        let indicatorsChart = null;
+
+        // 热门币种列表
+        const popularCoins = ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE', 'BNB', 'ADA', 'TRX', 'AVAX', 'LINK'];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPrediction();
+        });
+
+        async function loadPrediction() {
+            const exchange = document.getElementById('exchangeSelect').value;
+            const symbol = document.getElementById('symbolInput').value.trim().toUpperCase();
+            const timeframe = document.getElementById('timeframeSelect').value;
+            
+            if (!symbol) {
+                alert('请输入币种');
+                return;
+            }
+
+            const container = document.getElementById('contentContainer');
+            container.innerHTML = `
+                <div class="loading-state">
+                    <div class="loading-spinner"></div>
+                    <p>正在分析 ${exchange.toUpperCase()} ${symbol}/${timeframe} 趋势...</p>
+                </div>
+            `;
+
+            try {
+                const response = await fetch(`/api/prediction/trend?exchange=${exchange}&symbol=${symbol}&timeframe=${timeframe}&limit=200`);
+                const data = await response.json();
+
+                if (data.error) {
+                    container.innerHTML = `
+                        <div class="error-state">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <p>${data.error}</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                renderPrediction(data);
+                await loadIndicators();
+            } catch (e) {
+                container.innerHTML = `
+                    <div class="error-state">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <p>请求失败: ${e.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function loadIndicators() {
+            const exchange = document.getElementById('exchangeSelect').value;
+            const symbol = document.getElementById('symbolInput').value.trim().toUpperCase();
+            const timeframe = document.getElementById('timeframeSelect').value;
+
+            try {
+                const response = await fetch(`/api/prediction/indicators?exchange=${exchange}&symbol=${symbol}&timeframe=${timeframe}&limit=100`);
+                const data = await response.json();
+
+                if (!data.error) {
+                    renderIndicators(data);
+                }
+            } catch (e) {
+                console.error('加载指标失败:', e);
+            }
+        }
+
+        function renderPrediction(data) {
+            const container = document.getElementById('contentContainer');
+            
+            const trendInfo = {
+                up: { icon: 'fa-arrow-up', label: '上涨趋势', color: 'up' },
+                down: { icon: 'fa-arrow-down', label: '下跌趋势', color: 'down' },
+                neutral: { icon: 'fa-minus', label: '震荡趋势', color: 'neutral' }
+            };
+
+            const trend = trendInfo[data.trend] || trendInfo.neutral;
+            const confidenceLevel = data.confidence >= 0.7 ? 'high' : (data.confidence >= 0.4 ? 'medium' : 'low');
+
+            container.innerHTML = `
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon ${trend.color}">
+                            <i class="fas ${trend.icon}"></i>
+                        </div>
+                        <div class="stat-value ${trend.color} trend-indicator">
+                            <i class="fas ${trend.icon}"></i>
+                            ${trend.label}
+                        </div>
+                        <div class="stat-label">预测趋势</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon confidence">
+                            <i class="fas fa-chart-pie"></i>
+                        </div>
+                        <div class="stat-value">${(data.confidence * 100).toFixed(0)}%</div>
+                        <div class="stat-label">置信度</div>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill ${confidenceLevel}" style="width: ${data.confidence * 100}%"></div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon ${trend.color}">
+                            <i class="fas fa-dollar-sign"></i>
+                        </div>
+                        <div class="stat-value">$${data.current_price?.toLocaleString() || '--'}</div>
+                        <div class="stat-label">当前价格</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon ${data.price_change_percent >= 0 ? 'up' : 'down'}">
+                            <i class="fas fa-percentage"></i>
+                        </div>
+                        <div class="stat-value ${data.price_change_percent >= 0 ? 'up' : 'down'}">
+                            ${data.price_change_percent >= 0 ? '+' : ''}${data.price_change_percent}%
+                        </div>
+                        <div class="stat-label">价格变化</div>
+                    </div>
+                </div>
+
+                <div class="data-card">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-chart-line"></i> 趋势分析图表
+                        </h3>
+                        <div style="font-size: 12px; color: var(--text-secondary);">
+                            ${data.exchange.toUpperCase()} ${data.symbol}/USDT (${data.timeframe})
+                        </div>
+                    </div>
+                    <div id="predictionChart" class="chart-container"></div>
+                </div>
+
+                <div class="data-card">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-bar-chart"></i> 技术指标
+                        </h3>
+                    </div>
+                    <div class="indicators-grid" id="indicatorsGrid"></div>
+                </div>
+
+                <div class="data-card">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-info-circle"></i> 指标详情
+                        </h3>
+                    </div>
+                    <div id="indicatorsChart" class="chart-container"></div>
+                </div>
+            `;
+
+            renderPredictionChart(data);
+        }
+
+        function renderPredictionChart(data) {
+            const container = document.getElementById('predictionChart');
+            
+            if (predictionChart) {
+                predictionChart.dispose();
+            }
+            
+            predictionChart = echarts.init(container);
+
+            const trendColors = {
+                up: '#26a69a',
+                down: '#ef5350',
+                neutral: '#787b86'
+            };
+
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: '#1e222d',
+                    borderColor: '#2a2e39',
+                    textStyle: { color: '#d1d4dc' }
+                },
+                grid: { left: '5%', right: '5%', bottom: '15%', top: '20%', containLabel: true },
+                xAxis: {
+                    type: 'category',
+                    data: ['RSI', 'MA', 'MACD', '价格趋势'],
+                    axisLine: { lineStyle: { color: '#2a2e39' } },
+                    axisLabel: { color: '#787b86' }
+                },
+                yAxis: {
+                    type: 'value',
+                    min: -1,
+                    max: 1,
+                    splitLine: { lineStyle: { color: '#2a2e39', type: 'dashed' } },
+                    axisLabel: { color: '#787b86' }
+                },
+                series: [{
+                    name: '趋势分数',
+                    type: 'bar',
+                    data: [
+                        data.indicators.rsi ? (data.indicators.rsi < 30 ? 0.3 : (data.indicators.rsi > 70 ? -0.3 : 0)) : 0,
+                        data.indicators.ma_signal === 'golden_cross' ? 0.2 : (data.indicators.ma_signal === 'death_cross' ? -0.2 : 0),
+                        data.indicators.macd_signal === 'bullish' ? 0.2 : (data.indicators.macd_signal === 'bearish' ? -0.2 : 0),
+                        data.trend_score || 0
+                    ],
+                    itemStyle: {
+                        color: function(p) {
+                            return p.data >= 0 ? '#26a69a' : '#ef5350';
+                        }
+                    },
+                    barWidth: '50%'
+                }]
+            };
+
+            predictionChart.setOption(option);
+            window.addEventListener('resize', () => predictionChart?.resize());
+        }
+
+        function renderIndicators(data) {
+            const grid = document.getElementById('indicatorsGrid');
+            if (!grid) return;
+
+            const indicators = data.indicators || {};
+            let html = '';
+
+            // RSI
+            if (indicators.rsi && indicators.rsi.length > 0) {
+                const rsiValue = indicators.rsi[indicators.rsi.length - 1];
+                const rsiSignal = rsiValue < 30 ? 'oversold' : (rsiValue > 70 ? 'overbought' : 'neutral');
+                html += `
+                    <div class="indicator-card ${rsiSignal === 'oversold' ? 'rsi-oversold' : rsiSignal === 'overbought' ? 'rsi-overbought' : ''}">
+                        <div class="indicator-header">
+                            <span class="indicator-name">RSI (14)</span>
+                            <span class="indicator-signal ${rsiSignal === 'oversold' ? 'signal-bullish' : rsiSignal === 'overbought' ? 'signal-bearish' : 'signal-neutral'}">
+                                ${rsiSignal === 'oversold' ? '超卖' : rsiSignal === 'overbought' ? '超买' : '中性'}
+                            </span>
+                        </div>
+                        <div class="indicator-value">${rsiValue.toFixed(2)}</div>
+                        <div class="indicator-subtext">相对强弱指数</div>
+                    </div>
+                `;
+            }
+
+            // MA
+            if (indicators.ma_20 && indicators.ma_50 && indicators.ma_20.length > 0 && indicators.ma_50.length > 0) {
+                const ma20 = indicators.ma_20[indicators.ma_20.length - 1];
+                const ma50 = indicators.ma_50[indicators.ma_50.length - 1];
+                const maSignal = ma20 > ma50 ? 'golden_cross' : (ma20 < ma50 ? 'death_cross' : 'neutral');
+                html += `
+                    <div class="indicator-card ${maSignal === 'golden_cross' ? 'ma-golden' : maSignal === 'death_cross' ? 'ma-death' : ''}">
+                        <div class="indicator-header">
+                            <span class="indicator-name">MA 交叉</span>
+                            <span class="indicator-signal ${maSignal === 'golden_cross' ? 'signal-bullish' : maSignal === 'death_cross' ? 'signal-bearish' : 'signal-neutral'}">
+                                ${maSignal === 'golden_cross' ? '金叉' : maSignal === 'death_cross' ? '死叉' : '中性'}
+                            </span>
+                        </div>
+                        <div class="indicator-value">MA20: ${ma20?.toFixed(2) || '--'}</div>
+                        <div class="indicator-subtext">MA50: ${ma50?.toFixed(2) || '--'}</div>
+                    </div>
+                `;
+            }
+
+            // MACD
+            if (indicators.macd) {
+                const macd = indicators.macd;
+                const macdLine = macd.macd_line && macd.macd_line.length > 0 ? macd.macd_line[macd.macd_line.length - 1] : null;
+                const signalLine = macd.signal_line && macd.signal_line.length > 0 ? macd.signal_line[macd.signal_line.length - 1] : null;
+                const histogram = macd.histogram && macd.histogram.length > 0 ? macd.histogram[macd.histogram.length - 1] : null;
+                const macdSignal = macdLine > signalLine ? 'bullish' : 'bearish';
+                
+                html += `
+                    <div class="indicator-card ${macdSignal === 'bullish' ? 'macd-bullish' : 'macd-bearish'}">
+                        <div class="indicator-header">
+                            <span class="indicator-name">MACD</span>
+                            <span class="indicator-signal ${macdSignal === 'bullish' ? 'signal-bullish' : 'signal-bearish'}">
+                                ${macdSignal === 'bullish' ? '看涨' : '看跌'}
+                            </span>
+                        </div>
+                        <div class="indicator-value">${macdLine?.toFixed(4) || '--'}</div>
+                        <div class="indicator-subtext">信号线: ${signalLine?.toFixed(4) || '--'} | 柱: ${histogram?.toFixed(4) || '--'}</div>
+                    </div>
+                `;
+            }
+
+            // 最新价格
+            if (data.latest_price) {
+                html += `
+                    <div class="indicator-card">
+                        <div class="indicator-header">
+                            <span class="indicator-name">最新价格</span>
+                        </div>
+                        <div class="indicator-value">$${data.latest_price.toLocaleString()}</div>
+                        <div class="indicator-subtext">${data.exchange.toUpperCase()} ${data.symbol}/USDT</div>
+                    </div>
+                `;
+            }
+
+            grid.innerHTML = html || '<div style="text-align: center; color: var(--text-secondary); padding: 20px;">暂无指标数据</div>';
+
+            renderIndicatorsChart(data);
+        }
+
+        function renderIndicatorsChart(data) {
+            const container = document.getElementById('indicatorsChart');
+            if (!container) return;
+
+            if (indicatorsChart) {
+                indicatorsChart.dispose();
+            }
+            
+            indicatorsChart = echarts.init(container);
+
+            const indicators = data.indicators || {};
+            const categories = ['RSI', 'MA20', 'MA50', 'MACD', 'Signal', 'Histogram'];
+            
+            const rsiValue = indicators.rsi && indicators.rsi.length > 0 ? indicators.rsi[indicators.rsi.length - 1] : 50;
+            const ma20Value = indicators.ma_20 && indicators.ma_20.length > 0 ? indicators.ma_20[indicators.ma_20.length - 1] : 0;
+            const ma50Value = indicators.ma_50 && indicators.ma_50.length > 0 ? indicators.ma_50[indicators.ma_50.length - 1] : 0;
+            const macdValue = indicators.macd?.macd_line && indicators.macd.macd_line.length > 0 ? indicators.macd.macd_line[indicators.macd.macd_line.length - 1] : 0;
+            const signalValue = indicators.macd?.signal_line && indicators.macd.signal_line.length > 0 ? indicators.macd.signal_line[indicators.macd.signal_line.length - 1] : 0;
+            const histogramValue = indicators.macd?.histogram && indicators.macd.histogram.length > 0 ? indicators.macd.histogram[indicators.macd.histogram.length - 1] : 0;
+
+            // 归一化数据用于雷达图
+            const normalizedData = [
+                rsiValue / 100,
+                ma20Value > 0 ? Math.min(ma20Value / (ma50Value || ma20Value + 1), 1) : 0.5,
+                ma50Value > 0 ? Math.min(ma50Value / (ma20Value || ma50Value + 1), 1) : 0.5,
+                Math.min(Math.abs(macdValue) * 100, 1),
+                Math.min(Math.abs(signalValue) * 100, 1),
+                Math.min(Math.abs(histogramValue) * 100, 1)
+            ];
+
+            const option = {
+                backgroundColor: 'transparent',
+                radar: {
+                    indicator: [
+                        { name: 'RSI', max: 1 },
+                        { name: 'MA20', max: 1 },
+                        { name: 'MA50', max: 1 },
+                        { name: 'MACD', max: 1 },
+                        { name: 'Signal', max: 1 },
+                        { name: 'Histogram', max: 1 }
+                    ],
+                    shape: 'polygon',
+                    splitNumber: 4,
+                    axisName: { color: '#787b86' },
+                    splitLine: { lineStyle: { color: '#2a2e39' } },
+                    splitArea: { show: false },
+                    axisLine: { lineStyle: { color: '#2a2e39' } }
+                },
+                series: [{
+                    name: '技术指标',
+                    type: 'radar',
+                    data: [{
+                        value: normalizedData,
+                        name: '指标综合',
+                        areaStyle: { color: 'rgba(41, 98, 255, 0.3)' },
+                        lineStyle: { color: '#2962ff', width: 2 },
+                        itemStyle: { color: '#2962ff' }
+                    }]
+                }]
+            };
+
+            indicatorsChart.setOption(option);
+            window.addEventListener('resize', () => indicatorsChart?.resize());
+        }
+
+        function quickSelect(symbol) {
+            document.getElementById('symbolInput').value = symbol;
+            document.querySelectorAll('.quick-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.textContent === symbol);
+            });
+            hideAutocomplete();
+            validateSymbol(symbol);
+            loadPrediction();
+        }
+
+        // 币种缓存和验证
+        let allCoinsCache = [];
+        let validatedCoins = {};
+
+        // 加载币种列表
+        async function loadCoinList() {
+            try {
+                const response = await fetch('/api/coins/list');
+                const data = await response.json();
+                if (data.coins) {
+                    allCoinsCache = data.coins;
+                }
+            } catch (e) {
+                console.error('加载币种列表失败:', e);
+            }
+        }
+
+        // 验证币种
+        async function validateSymbol(symbol) {
+            const input = document.getElementById('symbolInput');
+            const msg = document.getElementById('validationMsg');
+            const predictBtn = document.getElementById('predictBtn');
+            
+            if (!symbol) {
+                input.className = 'form-input';
+                msg.className = 'validation-msg';
+                msg.innerHTML = '';
+                predictBtn.disabled = true;
+                return false;
+            }
+            
+            const symbolUpper = symbol.toUpperCase();
+            msg.className = 'validation-msg loading';
+            msg.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 验证中...';
+            
+            if (validatedCoins[symbolUpper] === true) {
+                input.className = 'form-input valid';
+                msg.className = 'validation-msg success';
+                msg.innerHTML = '<i class="fas fa-check-circle"></i> 有效币种';
+                predictBtn.disabled = false;
+                return true;
+            }
+            
+            const localMatch = findBestMatch(symbolUpper);
+            
+            if (localMatch && localMatch.matchType === 'exact') {
+                validatedCoins[symbolUpper] = true;
+                input.className = 'form-input valid';
+                msg.className = 'validation-msg success';
+                msg.innerHTML = '<i class="fas fa-check-circle"></i> 有效币种';
+                predictBtn.disabled = false;
+                return true;
+            }
+            
+            try {
+                const exchange = document.getElementById('exchangeSelect').value;
+                const response = await fetch(`/api/coins/search?exchange=${exchange}&keyword=${symbolUpper}`);
+                const data = await response.json();
+                
+                if (data.results && data.results.length > 0) {
+                    const exactMatch = data.results.find(r => r.base === symbolUpper);
+                    if (exactMatch) {
+                        validatedCoins[symbolUpper] = true;
+                        input.className = 'form-input valid';
+                        msg.className = 'validation-msg success';
+                        msg.innerHTML = '<i class="fas fa-check-circle"></i> 有效币种';
+                        predictBtn.disabled = false;
+                        return true;
+                    } else {
+                        const bestMatch = data.results[0];
+                        input.className = 'form-input invalid';
+                        msg.className = 'validation-msg error';
+                        msg.innerHTML = `<i class="fas fa-exclamation-circle"></i> 未找到 "${symbolUpper}"，是否想找: <strong>${bestMatch.base}</strong>?`;
+                        predictBtn.disabled = true;
+                        return false;
+                    }
+                } else {
+                    const suggestions = getMatchSuggestions(symbolUpper, 3);
+                    input.className = 'form-input invalid';
+                    msg.className = 'validation-msg error';
+                    
+                    if (suggestions.length > 0) {
+                        msg.innerHTML = `<i class="fas fa-exclamation-circle"></i> 未找到 "${symbolUpper}"，是否想找: <strong>${suggestions[0].coin.symbol}</strong>?`;
+                    } else {
+                        msg.innerHTML = `<i class="fas fa-times-circle"></i> 无效币种`;
+                    }
+                    predictBtn.disabled = true;
+                    return false;
+                }
+            } catch (e) {
+                console.error('验证失败:', e);
+                msg.className = 'validation-msg error';
+                msg.innerHTML = '<i class="fas fa-times-circle"></i> 验证失败';
+                predictBtn.disabled = true;
+                return false;
+            }
+        }
+
+        // 查找最佳匹配
+        function findBestMatch(symbol) {
+            const upper = symbol.toUpperCase();
+            
+            const exact = allCoinsCache.find(c => c.symbol === upper);
+            if (exact) return { coin: exact, matchType: 'exact' };
+            
+            const startMatch = allCoinsCache.find(c => c.symbol.startsWith(upper));
+            if (startMatch) return { coin: startMatch, matchType: 'start' };
+            
+            const containMatch = allCoinsCache.find(c => c.symbol.includes(upper) || (c.name && c.name.toUpperCase().includes(upper)));
+            if (containMatch) return { coin: containMatch, matchType: 'contain' };
+            
+            return null;
+        }
+
+        // 获取匹配建议
+        function getMatchSuggestions(symbol, limit = 5) {
+            const upper = symbol.toUpperCase();
+            
+            return allCoinsCache
+                .map(coin => {
+                    let distance = levenshteinDistance(upper, coin.symbol);
+                    if (coin.symbol.startsWith(upper)) distance -= 10;
+                    return { coin, distance };
+                })
+                .sort((a, b) => a.distance - b.distance)
+                .slice(0, limit)
+                .map(item => ({ coin: item.coin, matchType: 'similar' }));
+        }
+
+        // Levenshtein 距离算法
+        function levenshteinDistance(a, b) {
+            if (a.length === 0) return b.length;
+            if (b.length === 0) return a.length;
+            
+            const matrix = [];
+            for (let i = 0; i <= b.length; i++) {
+                matrix[i] = [i];
+            }
+            for (let j = 0; j <= a.length; j++) {
+                matrix[0][j] = j;
+            }
+            
+            for (let i = 1; i <= b.length; i++) {
+                for (let j = 1; j <= a.length; j++) {
+                    if (b.charAt(i - 1) === a.charAt(j - 1)) {
+                        matrix[i][j] = matrix[i - 1][j - 1];
+                    } else {
+                        matrix[i][j] = Math.min(
+                            matrix[i - 1][j - 1] + 1,
+                            matrix[i][j - 1] + 1,
+                            matrix[i - 1][j] + 1
+                        );
+                    }
+                }
+            }
+            
+            return matrix[b.length][a.length];
+        }
+
+        // 显示自动补全
+        function showAutocomplete(value) {
+            const list = document.getElementById('autocompleteList');
+            if (!value) {
+                list.classList.remove('show');
+                return;
+            }
+            
+            const upper = value.toUpperCase();
+            
+            const startMatches = allCoinsCache.filter(c => c.symbol.startsWith(upper)).slice(0, 5);
+            const containMatches = allCoinsCache.filter(c => !c.symbol.startsWith(upper) && c.symbol.includes(upper)).slice(0, 5);
+            const similarMatches = allCoinsCache
+                .filter(c => !c.symbol.startsWith(upper) && !c.symbol.includes(upper))
+                .map(coin => ({ coin, distance: levenshteinDistance(upper, coin.symbol) }))
+                .sort((a, b) => a.distance - b.distance)
+                .slice(0, 3)
+                .map(item => item.coin);
+            
+            const allMatches = [...startMatches, ...containMatches, ...similarMatches];
+            
+            if (allMatches.length === 0) {
+                list.classList.remove('show');
+                return;
+            }
+            
+            list.innerHTML = allMatches.map((coin, index) => `
+                <div class="autocomplete-item" data-symbol="${coin.symbol}" onclick="selectCoin('${coin.symbol}')">
+                    <div>
+                        <span class="autocomplete-symbol">${coin.symbol}</span>
+                        <span class="autocomplete-name">${coin.name || ''}</span>
+                    </div>
+                    <span class="autocomplete-match">${index < startMatches.length ? '开头匹配' : index < startMatches.length + containMatches.length ? '包含' : '相似'}</span>
+                </div>
+            `).join('');
+            
+            list.classList.add('show');
+        }
+
+        // 隐藏自动补全
+        function hideAutocomplete() {
+            document.getElementById('autocompleteList').classList.remove('show');
+        }
+
+        // 选择币种
+        function selectCoin(symbol) {
+            document.getElementById('symbolInput').value = symbol;
+            hideAutocomplete();
+            validateSymbol(symbol);
+        }
+
+        // 输入事件
+        let validateTimeout = null;
+        document.getElementById('symbolInput').addEventListener('input', function(e) {
+            const value = e.target.value.trim().toUpperCase();
+            showAutocomplete(value);
+            
+            clearTimeout(validateTimeout);
+            if (value) {
+                validateTimeout = setTimeout(() => {
+                    validateSymbol(value);
+                }, 500);
+            }
+        });
+
+        // 键盘事件
+        document.getElementById('symbolInput').addEventListener('keydown', function(e) {
+            const list = document.getElementById('autocompleteList');
+            const items = list.querySelectorAll('.autocomplete-item');
+            
+            if (!list.classList.contains('show') || items.length === 0) {
+                if (e.key === 'Enter') {
+                    hideAutocomplete();
+                    loadPrediction();
+                }
+                return;
+            }
+            
+            let selectedIndex = -1;
+            items.forEach((item, index) => {
+                if (item.classList.contains('selected')) {
+                    selectedIndex = index;
+                }
+            });
+            
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (selectedIndex < items.length - 1) {
+                    if (selectedIndex >= 0) items[selectedIndex].classList.remove('selected');
+                    items[selectedIndex + 1].classList.add('selected');
+                    items[selectedIndex + 1].scrollIntoView({ block: 'nearest' });
+                }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (selectedIndex > 0) {
+                    items[selectedIndex].classList.remove('selected');
+                    items[selectedIndex - 1].classList.add('selected');
+                    items[selectedIndex - 1].scrollIntoView({ block: 'nearest' });
+                }
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (selectedIndex >= 0) {
+                    selectCoin(items[selectedIndex].dataset.symbol);
+                } else {
+                    selectCoin(items[0].dataset.symbol);
+                }
+            } else if (e.key === 'Escape') {
+                hideAutocomplete();
+            }
+        });
+
+        // 点击外部关闭自动补全
+        document.addEventListener('click', function(e) {
+            const list = document.getElementById('autocompleteList');
+            const input = document.getElementById('symbolInput');
+            if (list && input && !list.contains(e.target) && e.target !== input) {
+                hideAutocomplete();
+            }
+        });
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            loadCoinList().then(() => {
+                validateSymbol('BTC');
+            });
+        });
+    </script>
+</body>
+</html>
